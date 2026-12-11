@@ -31,6 +31,28 @@ describe('Test CLI Runner in Parallel', function () {
     mockery.disable();
   });
 
+  it('preserves the original CLI arguments inside worker threads', async function() {
+    const originalArgv = process.argv;
+    const cliArgs = ['--env', 'default,mixed', '--tag', 'smoke tests', '--', 'extra'];
+    const workerFlags = ['--test-worker', '--parallel-mode'];
+    let pool;
+
+    try {
+      process.argv = originalArgv.slice(0, 2).concat(cliArgs);
+      pool = new WorkerProcess(workerFlags, {}, 1);
+      const args = await pool.piscina.run(null, {
+        filename: require.resolve('../../../extra/readWorkerArgv.js')
+      });
+
+      assert.deepStrictEqual(args, workerFlags.concat(cliArgs));
+    } finally {
+      process.argv = originalArgv;
+      if (pool) {
+        await pool.piscina.destroy();
+      }
+    }
+  });
+
   it('test run geckodriver with concurrency - child process', function () {
     class RunnerBaseMock extends RunnerBase {
       static readTestSource(settings, argv) {
