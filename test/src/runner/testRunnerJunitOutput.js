@@ -9,6 +9,7 @@ const {runTests} = common.require('index.js');
 const {readFilePromise, readDirPromise} = require('../../lib/utils.js');
 const {mkpath} = common.require('utils');
 const rimraf = require('rimraf');
+const junit = common.require('reporter/reporters/junit.js');
 
 describe('testRunnerJUnitOutput', function() {
 
@@ -36,6 +37,34 @@ describe('testRunnerJUnitOutput', function() {
 
   afterEach(function(done) {
     rimraf('output', done);
+  });
+
+  it('keeps separate JUnit results when browser prefixes match', async function() {
+    function suite(testEnv, reportPrefix) {
+      return {
+        reportPrefix,
+        name: 'Checkout',
+        completed: {[testEnv]: {assertions: []}},
+        completedSections: {}
+      };
+    }
+
+    const modulesWithEnv = {
+      'qa/us': {checkout: suite('QA slash', 'CHROME__')},
+      'qa:us': {checkout: suite('QA colon', 'CHROME__')},
+      prod: {checkout: suite('Production', 'FIREFOX__')}
+    };
+    await new Promise((resolve, reject) => {
+      junit.write({modulesWithEnv, errmessages: []}, {output_folder: 'output'}, err => err ? reject(err) : resolve());
+    });
+
+    const files = await readDirPromise('output');
+    assert.strictEqual(files.length, 3);
+    assert.ok(files.includes('FIREFOX__checkout.xml'));
+    const reports = await Promise.all(files.map(file => readFilePromise(path.join('output', file))));
+    for (const name of ['QA slash', 'QA colon', 'Production']) {
+      assert.ok(reports.some(report => report.toString().includes(`<testcase name="${name}"`)));
+    }
   });
 
   it('test run screenshots with jUnit output and test failures', function () {
