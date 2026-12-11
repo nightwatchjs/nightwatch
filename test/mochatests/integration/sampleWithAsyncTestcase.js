@@ -1,6 +1,7 @@
 const assert = require('assert');
 
 describe('Mocha tests with async testcase', function() {
+  const loginElement = element('#weblogin');
 
   this.waitForTimeout(1100);
   this.waitForRetryInterval(100);
@@ -25,7 +26,7 @@ describe('Mocha tests with async testcase', function() {
   it('demoTest with Promise', async function (browser) {
     const elements = await browser
       .url('http://localhost')
-      .findElements('#weblogin');
+      .findElements(loginElement);
 
     assert.strictEqual(elements.length, 1);
     assert.strictEqual(elements[0].getId(), '0');
