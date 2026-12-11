@@ -31,6 +31,22 @@ describe('.perform()', function () {
     assert.strictEqual(result, 100);
   });
 
+  it('rejects an awaited perform when the callback throws', async function () {
+    await assert.rejects(async () => {
+      await this.client.api.perform(function () {
+        throw new Error('perform callback failed');
+      });
+    }, /perform callback failed/);
+  });
+
+  it('rejects an awaited perform when the callback returns a rejected promise', async function () {
+    await assert.rejects(async () => {
+      await this.client.api.perform(function () {
+        return Promise.reject(new Error('async perform failed'));
+      });
+    }, /async perform failed/);
+  });
+
   it('browser.perform() with callback with "done" argument', function (done) {
     this.client.api.perform(function (complete) {
       assert.strictEqual(typeof complete, 'function');
