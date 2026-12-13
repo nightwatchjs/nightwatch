@@ -15,6 +15,19 @@ describe('expect.enabled', function() {
     ExpectGlobals.afterEach.call(this, done);
   });
 
+  it('passes when the negated enabled expectation becomes true on retry', function() {
+    this.client.api.globals.waitForConditionPollInterval = 10;
+    Nocks.elementFound().enabled().notEnabled();
+
+    const expect = this.client.api.expect.element('#weblogin').to.not.be.enabled.before(500);
+
+    return this.client.start(function() {
+      assert.strictEqual(expect.assertion.retries, 1);
+      assert.strictEqual(expect.assertion.passed, true);
+      assert.strictEqual(expect.assertion.actual, 'not enabled');
+    });
+  });
+
   it('to be enabled [PASSED]', function() {
     Nocks.elementFound().enabled();
     let expect = this.client.api.expect.element('#weblogin').to.be.enabled;
