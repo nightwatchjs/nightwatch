@@ -120,6 +120,37 @@ describe('test PageObject Commands', function () {
     this.client.start(err => done(err));
   });
 
+  it('looks up a nested section within its parent when passed directly to getElementProperty', function () {
+    const session = '/wd/hub/session/1352110219202';
+    const section = this.client.api.page.simplePageObj().section.signUp;
+    const child = section.section.getStarted;
+
+    // The same selector also matches a different element at the document root.
+    for (const [prefix, id] of [['', '2'], ['/element/0', '3']]) {
+      MockServer.addMock({
+        url: session + prefix + '/elements',
+        postdata: {using: 'css selector', value: '#getStarted'},
+        response: {status: 0, value: [{ELEMENT: id}]}
+      }, true);
+      MockServer.addMock({
+        url: session + '/element/' + id + '/property/outerHTML',
+        method: 'GET',
+        response: {status: 0, value: id === '3' ? 'nested' : 'outside'}
+      }, true);
+    }
+
+    let html;
+    section.getElementProperty(child, 'outerHTML', result => {
+      html = result.value;
+    });
+
+    return this.client.start(err => {
+      assert.ifError(err);
+      assert.strictEqual(html, 'nested');
+      assert.strictEqual(child.parent, section);
+    });
+  });
+
   it('testPageObjectPluralElementRecursion', function (done) {
     MockServer.addMock({
       url: '/wd/hub/session/1352110219202/element/1/elements',
