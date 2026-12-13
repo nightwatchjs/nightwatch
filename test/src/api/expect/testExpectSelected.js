@@ -21,6 +21,19 @@ describe('expect.selected', function() {
 
   const {runExpectAssertion} = ExpectGlobals;
 
+  it('passes when the negated selected expectation becomes true on retry', function() {
+    this.client.api.globals.waitForConditionPollInterval = 10;
+    Nocks.elementFound().selected().notSelected();
+
+    const expect = this.client.api.expect.element('#weblogin').to.not.be.selected.before(500);
+
+    return this.client.start(function() {
+      assert.strictEqual(expect.assertion.retries, 1);
+      assert.strictEqual(expect.assertion.passed, true);
+      assert.strictEqual(expect.assertion.actual, 'not selected');
+    });
+  });
+
   it('to be selected [PASSED]', function() {
     Nocks.elementFound().selected();
 

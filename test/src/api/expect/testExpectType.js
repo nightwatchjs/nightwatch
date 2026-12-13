@@ -16,6 +16,19 @@ describe('expect.type', function() {
     ExpectGlobals.afterEach.call(this, done);
   });
 
+  it('passes when the negated type expectation becomes true on retry', function() {
+    this.client.api.globals.waitForConditionPollInterval = 10;
+    Nocks.elementFound().name('input').name('div');
+
+    const expect = this.client.api.expect.element('#weblogin').to.not.be.an('input').before(500);
+
+    return this.client.start(function() {
+      assert.strictEqual(expect.assertion.retries, 1);
+      assert.strictEqual(expect.assertion.passed, true);
+      assert.strictEqual(expect.assertion.actual, 'div');
+    });
+  });
+
   it('to be [PASSED]', function() {
     Nocks.elementFound().name('input');
 
