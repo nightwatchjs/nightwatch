@@ -207,4 +207,28 @@ describe('element().findAll() commands', function () {
     const btnElementProperty = await btnElement.getProperty('role');
     assert.strictEqual(btnElementProperty, 'button');
   });
+
+  it('reports an unawaited empty nth selection as a test error', async function() {
+    MockServer.addMock({
+      url: '/session/13521-10219-202/element/0/elements',
+      postdata: {using: 'css selector', value: '.missing'},
+      method: 'POST',
+      response: JSON.stringify({value: []})
+    }, true);
+
+    const reportedErrors = [];
+    const registerTestError = this.client.reporter.registerTestError;
+    this.client.reporter.registerTestError = error => reportedErrors.push(error);
+    try {
+      const matches = this.client.api.element('#signupSection').findAll('.missing');
+      const selected = matches.nth(0);
+      await matches;
+      await new Promise(resolve => setImmediate(resolve));
+      assert.strictEqual(reportedErrors.length, 1);
+      assert.match(reportedErrors[0].message, /No elements found for selector/);
+      await assert.rejects(Promise.resolve(selected), /No elements found for selector/);
+    } finally {
+      this.client.reporter.registerTestError = registerTestError;
+    }
+  });
 });
