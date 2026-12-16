@@ -44,6 +44,30 @@ describe('testReporter', function() {
     });
   });
 
+  it('writes the report when a large HTTP response exceeds the ANSI converter stack', async function() {
+    const reporter = new Reporter('json', {output_folder: 'output', reporter_options: {}});
+    const body = 'x'.repeat(4 * 1024 * 1024);
+    const suite = {
+      moduleKey: 'large',
+      results: {
+        testEnv: 'default', reportPrefix: '', completed: {}, completedSections: {},
+        passedCount: 1, failedCount: 0, errorsCount: 0, skippedCount: 0, assertionsCount: 1
+      }
+    };
+
+    reporter.addTestSuiteResults(suite, [
+      ['time', 'Response', '\x1b[31m' + body + '\x1b[0m'],
+      ['time', 'Next message']
+    ]).create(Date.now());
+    await reporter.writeReportToFile(reporter.globalResults);
+
+    const {report} = JSON.parse(await readFilePromise(path.join('output', 'large.json')));
+    assert.strictEqual(report.passedCount, 1);
+    assert.strictEqual(report.rawHttpOutput[0][2], body);
+    assert.ok(report.httpOutput[0][2].includes(body));
+    assert.deepStrictEqual(report.httpOutput[1], ['time', 'Next message', '']);
+  });
+
   it('test with unknown reporter', function() {
     const reporter = new Reporter('unknown', {
       globals: {
