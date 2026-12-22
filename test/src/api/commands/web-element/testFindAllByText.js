@@ -14,6 +14,26 @@ describe('element().findAllByText() commands', function () {
     CommandGlobals.afterEach.call(this, done);
   });
 
+  it('matches a substring containing both kinds of quotes', async function() {
+    MockServer.addMock({
+      url: '/session/13521-10219-202/element/0/elements',
+      postdata: {
+        using: 'xpath',
+        value: './/*[contains(text(),concat("It\'s ", \'"\', "ready", \'"\', ""))]'
+      },
+      method: 'POST',
+      response: JSON.stringify({
+        value: [
+          {'element-6066-11e4-a52e-4f735466cecf': '8'},
+          {'element-6066-11e4-a52e-4f735466cecf': '2'}
+        ]
+      })
+    }, true);
+
+    const matches = this.client.api.element('#signupSection').findAllByText('It\'s "ready"', {exact: false});
+    assert.strictEqual(await matches.count(), 2);
+  });
+
   it('test .element().findAllByText()', async function() {
     MockServer.addMock({
       url: '/session/13521-10219-202/element/0/elements',
