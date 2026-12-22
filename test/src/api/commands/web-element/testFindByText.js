@@ -14,6 +14,23 @@ describe('.findByText() commands', function () {
     CommandGlobals.afterEach.call(this, done);
   });
 
+  it('matches exact text that contains double quotes', async function() {
+    MockServer.addMock({
+      url: '/session/13521-10219-202/element/0/elements',
+      postdata: {
+        using: 'xpath',
+        value: './/*[text()=\'Say "hello"\']'
+      },
+      method: 'POST',
+      response: JSON.stringify({
+        value: [{'element-6066-11e4-a52e-4f735466cecf': '5'}]
+      })
+    }, true);
+
+    const button = this.client.api.element('#signupSection').findByText('Say "hello"');
+    assert.strictEqual(await button.getId(), '5');
+  });
+
   it('test .element().findByText(exact)/getByText(exact)', async function() {
     MockServer.addMock({
       url: '/session/13521-10219-202/element/0/elements',
