@@ -9,6 +9,39 @@ describe('assert.hasClass', function () {
     return Globals.assertion(assertionName, api, opts);
   }
 
+  it('matches non-ASCII class names separated by HTML whitespace', function () {
+    return assertionTest({
+      args: ['.test_element', ['選択中', 'فعال']],
+      commandResult: {value: 'button\t選択中\nفعال'},
+      assertResult: true,
+      assertion({failure}) {
+        assert.strictEqual(failure, false);
+      }
+    });
+  });
+
+  it('accepts repeated whitespace between expected classes', function () {
+    return assertionTest({
+      args: ['.test_element', 'active  \tbutton'],
+      commandResult: {value: 'button active'},
+      assertResult: true,
+      assertion({failure}) {
+        assert.strictEqual(failure, false);
+      }
+    });
+  });
+
+  it('does not split a class at a non-breaking space', function () {
+    return assertionTest({
+      args: ['.test_element', 'selected'],
+      commandResult: {value: 'not\u00a0selected'},
+      negate: true,
+      assertion({failure}) {
+        assert.strictEqual(failure, false);
+      }
+    });
+  });
+
   it('hasClass assertion passed', function () {
     return assertionTest({
       args: ['.test_element', 'test-css-class'],

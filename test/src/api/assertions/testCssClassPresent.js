@@ -222,3 +222,26 @@ describe('assert.cssClassPresent', function () {
     });
   });
 });
+
+describe('legacy CSS class assertions with non-ASCII tokens', function () {
+  it('cssClassPresent finds a non-ASCII class', function () {
+    return Globals.assertion('cssClassPresent', 'getAttribute', {
+      args: ['.test_element', '\u9078\u629e\u4e2d'],
+      commandResult: {value: 'button\t\u9078\u629e\u4e2d'},
+      assertion({failure}) {
+        assert.strictEqual(failure, false);
+      }
+    });
+  });
+
+  it('cssClassNotPresent fails when the non-ASCII class is present', function () {
+    return Globals.assertion('cssClassNotPresent', 'getAttribute', {
+      args: ['.test_element', '\u9078\u629e\u4e2d'],
+      commandResult: {value: 'button\t\u9078\u629e\u4e2d'},
+      assertError: true,
+      assertion({failure}) {
+        assert.strictEqual(typeof failure, 'string');
+      }
+    });
+  });
+});
