@@ -9,7 +9,7 @@ describe('Test Using ES6 Async Custom Commands', function() {
   });
 
   it('sampleTest', browser => {
-    browser.end();
+    browser.customFindNestedElements().end();
   });
 });
 

@@ -25,6 +25,15 @@ describe('custom commands with findElements es6 async', function() {
       testName: 'Test Using ES6 Async Custom Commands'
     });
 
+    MockServer.addMock({
+      url: '/session/13521-10219-202/element/1/elements',
+      method: 'POST',
+      postdata: {using: 'css selector', value: 'span'},
+      response: JSON.stringify({
+        value: [{'element-6066-11e4-a52e-4f735466cecf': 'nested'}]
+      })
+    }, true);
+
     const globals = {
       waitForConditionPollInterval: 50,
       waitForConditionTimeout: 120,
