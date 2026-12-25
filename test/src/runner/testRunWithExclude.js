@@ -5,6 +5,7 @@ const CommandGlobals = require('../../lib/globals/commands.js');
 const MockServer = require('../../lib/mockserver.js');
 const {settings} = common;
 const {runTests} = common.require('index.js');
+const FilenameMatcher = require('../../../lib/runner/matchers/filename.js');
 
 const originalCwd = process.cwd();
 
@@ -219,5 +220,37 @@ describe('testRunWithExclude', function() {
         path.join('withexclude', 'simple')
       ]
     }));
+  });
+
+  it('exclude folder matches on a path boundary, not as a substring', function() {
+    const matcher = FilenameMatcher.create({
+      type: FilenameMatcher.TYPE_EXCLUDE,
+      pattern: [path.join('tests', 'api')],
+      settings: {src_folders: ['tests']},
+      argv: {}
+    });
+
+    assert.ok(matcher.match(path.resolve('tests', 'api', 'users.js')));
+    assert.ok(!matcher.match(path.resolve('tests', 'api-v2', 'orders.js')));
+    assert.ok(!matcher.match(path.resolve('tests', 'apiKeys.js')));
+    assert.ok(!matcher.match(path.resolve('tests', 'login.js')));
+
+    const globMatcher = FilenameMatcher.create({
+      type: FilenameMatcher.TYPE_EXCLUDE,
+      pattern: ['excluded/excluded-*'],
+      settings: {src_folders: ['./withexclude']},
+      argv: {}
+    });
+
+    assert.ok(globMatcher.match(path.resolve('withexclude', 'excluded', 'excluded-module.js')));
+    assert.ok(!globMatcher.match(path.resolve('withexclude', 'excluded', 'not-excluded.js')));
+
+    FilenameMatcher.addMatcher(FilenameMatcher.TYPE_EXCLUDE, {
+      settings: {src_folders: ['./withexclude'], exclude: ['excluded']},
+      argv: {}
+    });
+
+    assert.ok(FilenameMatcher.isFolderExcluded('excluded', {exclude: ['excluded']}));
+    assert.ok(!FilenameMatcher.isFolderExcluded('exclu', {exclude: ['excluded']}));
   });
 });
