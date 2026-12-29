@@ -1,4 +1,5 @@
 const assert = require('assert');
+const nock = require('nock');
 const Nocks = require('../../../lib/nocks.js');
 const ExpectGlobals = require('../../../lib/globals/expect.js');
 
@@ -36,6 +37,59 @@ describe('expect.attribute', function() {
     });
 
     this.client.start(done);
+  });
+
+  it('waits for text to fail after a chained attribute has passed', async function() {
+    Nocks.elementFound().attributeValueSync('Search without being tracked');
+    nock('http://localhost:10195')
+      .get('/wd/hub/session/1352110219202/element/0/text')
+      .delay(30)
+      .reply(200, {status: 0, value: ''});
+
+    this.client.api.expect.element('#weblogin')
+      .attribute('placeholder')
+      .text.to.equal('Search without being tracked').before(0);
+
+    const error = await new Promise(resolve => this.client.start(resolve));
+
+    assert.ok(error instanceof Error, 'the failed text assertion must fail the command');
+    assert.match(error.message, /text to equal/);
+  });
+
+  it('keeps an earlier attribute failure when the chained text check passes', async function() {
+    Nocks.elementFound().attributeValueSync('Different placeholder');
+    nock('http://localhost:10195')
+      .get('/wd/hub/session/1352110219202/element/0/text')
+      .delay(30)
+      .reply(200, {status: 0, value: 'Search'});
+
+    const expect = this.client.api.expect.element('#weblogin')
+      .attribute('placeholder')
+      .and.text.to.equal('Search').before(0);
+
+    const error = await new Promise(resolve => this.client.start(resolve));
+
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /attribute "placeholder"/);
+    assert.strictEqual(expect.assertion.passed, true);
+  });
+
+  it('finishes both chained assertions when the initial element lookup needs a retry', async function() {
+    Nocks.elementNotFound().attributeValueSync('Search').text('Search');
+    const retryLookup = nock('http://localhost:10195')
+      .post('/wd/hub/session/1352110219202/elements', {using: 'css selector', value: '#weblogin'})
+      .twice()
+      .delay(30)
+      .reply(200, {status: 0, value: [{'element-6066-11e4-a52e-4f735466cecf': '0'}]});
+
+    this.client.api.expect.element('#weblogin')
+      .attribute('placeholder')
+      .text.to.equal('Search').before(500);
+
+    const error = await new Promise(resolve => this.client.start(resolve));
+
+    assert.strictEqual(error, undefined);
+    assert.ok(retryLookup.isDone());
   });
 
   it('to have attribute with waitFor [PASSED]', function(done) {
